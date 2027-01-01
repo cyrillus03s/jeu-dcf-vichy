@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La Course DCF Vichy</title>
+<meta name="description" content="30 secondes pour aller le plus loin possible. Sautez, évitez tout, battez le record !">
+<meta name="theme-color" content="#1f4e79">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="La Course DCF Vichy">
+<meta property="og:description" content="30 secondes pour aller le plus loin possible. Sautez, évitez tout, battez le record !">
+<meta property="og:url" content="https://cyrillus03s.github.io/jeu-dcf-vichy/">
+<meta property="og:image" content="https://cyrillus03s.github.io/jeu-dcf-vichy/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23c81e2c'/><path d='M9 7h6a9 9 0 0 1 0 18H9z' fill='white'/></svg>">
+<style>
+  :root { --bleu:#1f4e79; --nuit:#14233c; --rouge:#c81e2c; --creme:#fff8ea; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; overflow:hidden; background:var(--nuit); }
+  body { font-family:"Avenir Next","Trebuchet MS",system-ui,sans-serif; color:var(--nuit);
+         display:grid; place-items:center; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  #jeu { position:relative; width:min(100vw, 60vh); width:min(100vw, 60dvh); height:100vh; height:100dvh;
+         overflow:hidden; touch-action:none; container-type:inline-size; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  [hidden] { display:none !important; }
+
+  #hud { position:absolute; inset:calc(env(safe-area-inset-top) + 3.5cqw) 4cqw auto; pointer-events:none; }
+  .ligne { display:flex; justify-content:space-between; align-items:baseline; font-weight:800; font-variant-numeric:tabular-nums; }
+  #metres { font-size:11cqw; line-height:1; letter-spacing:-.03em; }
+  #chrono { font-size:7cqw; }
+  #jauge { height:2.4cqw; margin:2cqw 0; border-radius:9cqw; background:#fff; border:.6cqw solid var(--nuit); overflow:hidden; }
+  #jauge i { display:block; height:100%; width:100%; background:var(--rouge); transform-origin:left; transform:scaleX(0); }
+  #cible { font-size:4cqw; font-weight:700; }
+
+  .haut { position:absolute; inset:calc(env(safe-area-inset-top) + 15cqw) 5cqw auto; text-align:center; pointer-events:none; }
+  h1 { font-size:16.5cqw; line-height:.88; letter-spacing:-.045em; font-weight:900; font-style:italic; color:var(--rouge);
+       text-shadow:.5cqw .5cqw 0 #fff, -.5cqw .5cqw 0 #fff, .5cqw -.5cqw 0 #fff, -.5cqw -.5cqw 0 #fff, 0 1.5cqw 0 var(--nuit); }
+  h1 span { display:block; color:var(--bleu); }
+  .regle { margin:5cqw auto 0; font-size:4.6cqw; line-height:1.35; font-weight:700; max-width:80cqw; text-wrap:balance; }
+  .defi { display:inline-block; margin-top:3cqw; padding:1.8cqw 4cqw; background:var(--nuit); color:#fff; font-size:4.8cqw; font-weight:800; border-radius:2cqw; rotate:-2deg; }
+
+  #fin { inset-block-start:calc(env(safe-area-inset-top) + 7cqw); }
+  #fin .carte { background:var(--creme); border:.9cqw solid var(--nuit); border-radius:5cqw; padding:4cqw 5cqw 4.5cqw; animation:pop .45s cubic-bezier(.2,1.5,.5,1) both; }
+  #score { font-size:18cqw; line-height:1; font-weight:900; letter-spacing:-.04em; color:var(--bleu); font-variant-numeric:tabular-nums; }
+  #message { margin-top:1.5cqw; font-size:5cqw; line-height:1.25; font-weight:800; text-wrap:balance; }
+  #fin.record #message { color:var(--rouge); font-size:6.2cqw; }
+  #detail { margin-top:1.5cqw; font-size:4cqw; font-weight:600; }
+  @keyframes pop { from { transform:scale(.6); opacity:0; } }
+
+  .bas { position:absolute; inset:auto 20cqw calc(env(safe-area-inset-bottom) + 6cqw) 5cqw; display:grid; gap:3cqw; }
+  #niveaux { border:0; padding:0; margin-right:-15cqw; display:grid; grid-template-columns:1fr 1.05fr 1.45fr; gap:2cqw; }
+  #niveaux label { position:relative; cursor:pointer; touch-action:manipulation; }
+  #niveaux input { position:absolute; inset:0; opacity:0; margin:0; }
+  #niveaux span { display:block; padding:2.8cqw 0; text-align:center; white-space:nowrap; font-size:4.4cqw; font-weight:800; background:#fff; border:.9cqw solid var(--nuit); border-radius:4cqw; }
+  #niveaux input:checked + span { background:var(--bleu); color:#fff; }
+  #niveaux input:focus-visible + span { outline:1cqw solid #ffc83d; outline-offset:.8cqw; }
+  .duo { display:grid; grid-template-columns:1fr 1fr; gap:3cqw; }
+  #changer { background:#fff; color:var(--nuit); }
+  button, .bouton { font:inherit; font-size:5.4cqw; font-weight:800; text-align:center; text-decoration:none; cursor:pointer; touch-action:manipulation;
+           padding:3.6cqw; border-radius:4cqw; border:.9cqw solid var(--nuit); box-shadow:0 1.3cqw 0 var(--nuit); color:#fff; background:var(--rouge); }
+  button:active, .bouton:active { transform:translateY(1cqw); box-shadow:0 .3cqw 0 var(--nuit); }
+  :focus-visible { outline:1cqw solid #ffc83d; outline-offset:.8cqw; }
+  .bouton { background:#0b7a3e; }
+  #son { position:absolute; right:4cqw; top:calc(env(safe-area-inset-top) + 27cqw); width:12cqw; height:12cqw; padding:0;
+         background:#fff; color:var(--nuit); border-radius:50%; box-shadow:none; border-width:.6cqw; display:grid; place-items:center; }
+  #son svg { width:6.4cqw; }
+  #son.discret { top:auto; bottom:calc(env(safe-area-inset-bottom) + 6.5cqw); }
+  #son[aria-pressed="false"] .onde, #son[aria-pressed="true"] .barre { display:none; }
+
+  #tourner { position:fixed; inset:0; display:none; place-items:center; text-align:center; background:var(--bleu); color:#fff; font-size:22px; font-weight:800; padding:24px; z-index:5; }
+  @media (orientation:landscape) and (max-height:480px) { #tourner { display:grid; } }
+  @media (prefers-reduced-motion:reduce) { #fin .carte { animation:none; } }
+</style>
+</head>
+<body>
+<main id="jeu">
+  <canvas id="c" aria-label="Un coureur des DCF Vichy saute par-dessus les obstacles"></canvas>
+
+  <div id="hud" hidden>
+    <div class="ligne"><span id="metres">0 m</span><span id="chrono">0,0 s</span></div>
+    <div id="jauge"><i></i></div>
+    <div id="cible"></div>
+  </div>
+
+  <div id="accueil">
+    <div class="haut">
+      <h1>La Course <span>DCF Vichy</span></h1>
+      <p class="regle">30 secondes pour aller le plus loin possible. Touchez l’écran pour sauter.</p>
+      <p class="defi" id="defi" hidden></p>
+    </div>
+    <div class="bas">
+      <fieldset id="niveaux" aria-label="Niveau de difficulté">
+        <label><input type="radio" name="niveau" value="normal" checked><span>Normal</span></label>
+        <label><input type="radio" name="niveau" value="difficile"><span>Difficile</span></label>
+        <label><input type="radio" name="niveau" value="tres-difficile"><span>Très difficile</span></label>
+      </fieldset>
+      <button id="jouer">Courir !</button>
+    </div>
+  </div>
+
+  <div id="resultat" hidden>
+    <div class="haut" id="fin" role="status">
+      <div class="carte">
+        <p id="score"></p>
+        <p id="message"></p>
+        <p id="detail"></p>
+      </div>
+    </div>
+    <div class="bas">
+      <a class="bouton" id="partager" target="_blank" rel="noopener">Défier sur WhatsApp</a>
+      <div class="duo"><button id="rejouer">Rejouer</button><button id="changer">Niveaux</button></div>
+    </div>
+  </div>
+
+  <button id="son" class="discret" aria-pressed="true" aria-label="Son">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="onde" d="M16.5 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="barre" d="m17 9 5 6m0-6-5 6"/>
+    </svg>
+  </button>
+</main>
+<div id="tourner">Tournez votre téléphone à la verticale pour courir.</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const BLEU = '#1f4e79', NUIT = '#14233c', ROUGE = '#c81e2c';
+const DUREE = 30, W_JEU = 400, RX = 78;
+const SAUT = 770, PX_PAR_METRE = 40;
+
+/* ---------- Affichage ---------- */
+const canvas = $('c');
+let ctx = canvas.getContext('2d');
+let W = W_JEU, H = 800, SOL = 570;
+function redimensionner() {
+  const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2.5);
+  if (!r.width) return;
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+  W = W_JEU;
+  H = W * r.height / r.width;
+  SOL = Math.round(H * .715);
+  const k = canvas.width / W;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+}
+addEventListener('resize', redimensionner);
+
+/* ---------- Mémoire ---------- */
+// depart et gain : vitesse en px/s ; ecart : secondes entre deux obstacles (min, max au départ, max à l'arrivée)
+// gravite : plus elle est forte, plus le saut est court ; taille : grosseur des obstacles
+const NIVEAUX = {
+  'normal':         { nom: 'Normal',         cle: 'dcf-vichy-record',                depart: 235, gain: 225, ecart: [1, 1.75, 1.35],   gravite: 2200, taille: 1 },
+  'difficile':      { nom: 'Difficile',      cle: 'dcf-vichy-record-difficile',      depart: 290, gain: 270, ecart: [.88, 1.4, 1.1],   gravite: 2500, taille: 1.15 },
+  'tres-difficile': { nom: 'Très difficile', cle: 'dcf-vichy-record-tres-difficile', depart: 345, gain: 325, ecart: [.8, 1.15, .92],   gravite: 2800, taille: 1.3 }
+};
+for (const n of Object.values(NIVEAUX)) {
+  n.record = 0;
+  try { n.record = +localStorage.getItem(n.cle) || 0; } catch {}
+}
+const params = new URLSearchParams(location.search);
+const d0 = parseInt(params.get('defi'), 10);
+const defi = d0 > 0 && d0 < 1000 ? d0 : 0;
+const niveauDefi = Object.hasOwn(NIVEAUX, params.get('niveau')) ? params.get('niveau') : 'normal';
+let niveau = defi ? niveauDefi : 'normal';
+
+/* ---------- Son ---------- */
+let audio = null, sonActif = true;
+function reveillerSon() {
+  if (!sonActif) return;
+  const A = window.AudioContext || window.webkitAudioContext;
+  if (!A) return;
+  audio ||= new A();
+  if (audio.state !== 'running') audio.resume();
+}
+function note(f, quand, duree, { type = 'triangle', vol = .16, vers = f } = {}) {
+  if (!audio || !sonActif) return;
+  const t = audio.currentTime + quand, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(vers, t + duree);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + duree);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + duree);
+}
+function applaudir(duree) {
+  if (!audio || !sonActif) return;
+  const n = audio.sampleRate * duree, b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0);
+  let clap = 0;
+  for (let i = 0; i < n; i++) {
+    if (Math.random() < .004) clap = 1;
+    clap *= .994;
+    d[i] = (Math.random() * 2 - 1) * (clap * .8 + .12) * Math.min(1, i / 9000) * (1 - i / n);
+  }
+  const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = .6; g.gain.value = .35;
+  s.connect(f).connect(g).connect(audio.destination);
+  s.start();
+}
+const sons = {
+  saut: () => note(330, 0, .16, { vers: 720 }),
+  choc: () => note(190, 0, .28, { type: 'sawtooth', vers: 55, vol: .18 }),
+  bonus: () => { note(880, 0, .1); note(1320, .07, .14); },
+  fanfare: () => {
+    [[523, 0, .16], [523, .17, .16], [523, .34, .16], [698, .51, .45], [523, .98, .2], [698, 1.2, .2], [880, 1.42, .8]]
+      .forEach(([f, t, d]) => { note(f, t, d, { type: 'square', vol: .07 }); note(f / 2, t, d, { vol: .14 }); });
+    applaudir(5);
+  }
+};
+
+/* ---------- État ---------- */
+let etat = 'accueil';   // accueil | course | fete
+let t, metres, allure, elan, cam, y, vy, pas, choc, avant, prochain, tFete, annonce;
+let obstacles, bulles, confettis, nuage, dernierType;
+let cible = 0;
+
+function preparer() {
+  t = 0; metres = 0; allure = 0; elan = 1; cam = cam || 0; y = 0; vy = 0; pas = 0; choc = 0; avant = 0;
+  prochain = 330; tFete = 0; annonce = false;
+  obstacles = []; bulles = []; confettis = []; nuage = null; dernierType = '';
+}
+preparer();
+
+const TYPES = {
+  canette:  { l: 25, h: 42 },
+  crotte:   { l: 42, h: 32 },
+  caillou:  { l: 54, h: 42 },
+  canettes: { l: 52, h: 42 },
+  carton:   { l: 70, h: 36 }
+};
+// Cartons : la difficulté à sauter, et son contraire affiché dans le nuage
+const MOTS = [
+  ['Abandon', 'Persévérance'], ['Doute', 'Confiance'], ['Peur', 'Audace'], ['Routine', 'Innovation'],
+  ['Solitude', 'Réseau'], ['Échec', 'Réussite'], ['Stress', 'Sérénité'], ['Conflit', 'Dialogue'],
+  ['Fatigue', 'Énergie'], ['Inertie', 'Action'], ['Égoïsme', 'Partage'], ['Retard', 'Anticipation']
+];
+let pioche = [];
+function piocher() {         // tous les mots passent avant qu'un seul ne revienne
+  if (!pioche.length) pioche = [...MOTS];
+  return pioche.splice(Math.random() * pioche.length | 0, 1)[0];
+}
+const hasard = (a, b) => a + Math.random() * (b - a);
+const vitesse = () => (NIVEAUX[niveau].depart + NIVEAUX[niveau].gain * allure) * elan;
+
+function demarrer() {
+  reveillerSon();
+  preparer();
+  niveau = document.querySelector('[name=niveau]:checked').value;
+  cible = Math.max(NIVEAUX[niveau].record, niveau === niveauDefi ? defi : 0);
+  etat = 'course';
+  $('accueil').hidden = $('resultat').hidden = true;
+  $('hud').hidden = false;
+  $('cible').textContent = NIVEAUX[niveau].nom + (cible ? ' · Record à battre : ' + cible + ' m' : '');
+}
+function sauter() {
+  if (etat !== 'course') return;
+  reveillerSon();
+  avant = .13;          // un appui un peu en avance compte quand même
+}
+function dire(texte, couleur) { bulles.push({ texte, couleur, vie: 0 }); }
+
+function avancer(dt) {
+  if (etat === 'accueil') { pas += dt * 9; cam += 70 * dt; return; }
+
+  if (etat === 'course') {
+    const v = vitesse();
+    t += dt;
+    cam += v * dt;
+    metres += v * dt / PX_PAR_METRE;
+    allure = Math.min(1, allure + dt / DUREE);      // on accélère sans cesse, sauf en cas de choc
+    elan = Math.min(1, elan + dt * .32);
+    choc = Math.max(0, choc - dt);
+    avant -= dt;
+    if (y === 0) pas += v * dt / 21;
+
+    if (avant > 0 && y === 0) { vy = SAUT; avant = 0; sons.saut(); }
+    if (vy || y > 0) {
+      y += vy * dt - NIVEAUX[niveau].gravite * dt * dt / 2;
+      vy -= NIVEAUX[niveau].gravite * dt;
+      if (y <= 0) { y = 0; vy = 0; }
+    }
+
+    prochain -= v * dt;
+    if (prochain <= 0 && t < DUREE - 2.1) {
+      const r = Math.random();
+      const type = dernierType !== 'carton' && Math.random() < .6 ? 'carton' : t > 12 && r < .2 ? 'canettes' : r < .47 ? 'canette' : r < .74 ? 'crotte' : 'caillou';
+      dernierType = type;
+      const k = type === 'carton' ? 1 : NIVEAUX[niveau].taille;   // déjà large : même taille partout
+      obstacles.push({ type, k, l: TYPES[type].l * k, h: TYPES[type].h * k, mots: type === 'carton' ? piocher() : null, x: W + 40, marge: 99, a: 0, vx: 0, vy: 0, dy: 0 });
+      const [min, debut, fin] = NIVEAUX[niveau].ecart;
+      prochain = v / elan * hasard(min, debut + (fin - debut) * t / DUREE);
+    }
+    for (const o of obstacles) {
+      o.x -= v * dt;
+      if (o.touche) { o.x += o.vx * dt; o.dy += o.vy * dt; o.vy += 1500 * dt; o.a += 9 * dt; continue; }
+      const dedans = Math.abs(o.x - RX) < o.l / 2 + 10;
+      if (dedans) {
+        o.marge = Math.min(o.marge, y - o.h);
+        if (y < o.h - 7 && choc <= 0) {
+          o.touche = true; o.vx = v + 190; o.vy = -430;
+          elan = .6; allure = Math.max(0, allure - .2); metres = Math.max(0, metres - 5); choc = .9; sons.choc();
+          dire(o.mots ? o.mots[0] + ' ! −5 m' : { crotte: 'Beurk !', caillou: 'Aïe !', canette: 'Cling !', canettes: 'Cling cling !' }[o.type] + ' −5 m', ROUGE);
+        }
+      } else if (!o.passe && o.x < RX) {
+        o.passe = true;
+        if (o.mots && o.marge >= -7) { nuage = { mots: o.mots, vie: 0 }; note(660, 0, .12); note(990, .09, .25); }
+        if (o.marge < 24 && choc <= 0) { metres += 5; sons.bonus(); dire('Au ras ! +5 m', '#0b7a3e'); }
+      }
+    }
+    obstacles = obstacles.filter(o => o.x > -80 && o.dy < 500);
+    if (t >= DUREE) arriver();
+  } else {
+    tFete += dt;
+    const v = vitesse() * Math.max(0, 1 - tFete / 1.1);
+    cam += v * dt;
+    pas += dt * 20;
+    for (const o of obstacles) o.x -= v * dt;
+    if (y > 0) { y = Math.max(0, y + vy * dt); vy -= NIVEAUX[niveau].gravite * dt; }
+    if (tFete > .5 && confettis.length < 170 && Math.random() < dt * 90)
+      confettis.push({ x: hasard(0, W), y: -10, vx: hasard(-25, 25), vy: hasard(70, 150), a: hasard(0, 6), va: hasard(-7, 7),
+                       c: [ROUGE, '#fff', '#ffc83d', '#4d9de0'][Math.random() * 4 | 0] });
+    for (const c of confettis) {
+      c.y += c.vy * dt; c.x += (c.vx + Math.sin(c.a) * 20) * dt; c.a += c.va * dt;
+      if (c.y > H) { c.y = -10; c.x = hasard(0, W); }
+    }
+    if (tFete > 2.3 && !annonce) annoncer();
+  }
+  if (nuage && (nuage.vie += dt) > 2) nuage = null;
+  for (const b of bulles) b.vie += dt;
+  bulles = bulles.filter(b => b.vie < 1);
+}
+
+function arriver() {
+  etat = 'fete'; t = DUREE; metres = Math.round(metres);
+  $('hud').hidden = true;
+  sons.fanfare();
+}
+function annoncer() {
+  annonce = true;
+  const n = NIVEAUX[niveau], ancien = n.record, battu = cible > 0 && metres > cible;
+  if (metres > n.record) {
+    n.record = metres;
+    try { localStorage.setItem(n.cle, n.record); } catch {}
+  }
+  $('score').textContent = metres + ' m';
+  const suffixe = ' (' + n.nom.toLowerCase() + ')';
+  $('message').textContent =
+    battu ? 'Bravo. Un bel exemple de la force des DCF !' :
+    !cible ? 'Premier record établi. À vous de le battre !' :
+    metres === cible ? 'Record égalé, à un mètre près !' :
+    'Encore ' + (cible - metres) + ' m et le record tombait !';
+  $('detail').textContent =
+    battu ? 'Ancien record : ' + cible + ' m' + suffixe :
+    metres > ancien && ancien ? 'C’est votre meilleur score personnel.' :
+    cible ? 'Record à battre : ' + cible + ' m' + suffixe : 'Niveau ' + n.nom.toLowerCase();
+  $('fin').classList.toggle('record', battu);
+  const lien = location.origin + location.pathname.replace(/index\.html$/, '') + '?defi=' + metres + '&niveau=' + niveau;
+  $('partager').href = 'https://wa.me/?text=' + encodeURIComponent(
+    'J’ai couru ' + metres + ' m en 30 secondes à La Course DCF Vichy, niveau ' + n.nom.toLowerCase() + '. Tu fais mieux ? ' + lien);
+  $('resultat').hidden = false;
+}
+
+/* ---------- Dessin : outils ---------- */
+function forme(remplir, trait = NUIT, ep = 3) {
+  if (remplir) { ctx.fillStyle = remplir; ctx.fill(); }
+  if (trait) { ctx.strokeStyle = trait; ctx.lineWidth = ep; ctx.stroke(); }
+}
+function rond(x, y, rx, ry = rx, a = 0) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, a, 0, 7); }
+function boite(x, y, l, h, r = 0) {
+  ctx.beginPath();
+  r = Math.min(r, l / 2, h / 2);
+  ctx.moveTo(x + r, y); ctx.arcTo(x + l, y, x + l, y + h, r); ctx.arcTo(x + l, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + l, y, r); ctx.closePath();
+}
+function texte(s, x, y, taille, couleur, align = 'center') {
+  ctx.font = '900 ' + taille + 'px "Avenir Next","Trebuchet MS",system-ui,sans-serif';
+  ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = couleur; ctx.fillText(s, x, y);
+}
+const mod = (a, n) => ((a % n) + n) % n;
+
+/* Membre en deux segments : angles depuis la verticale, positifs vers l'avant */
+function membre(x, y, l1, a1, l2, a2, ep, couleur) {
+  const kx = x + Math.sin(a1) * l1, ky = y + Math.cos(a1) * l1;
+  const fx = kx + Math.sin(a2) * l2, fy = ky + Math.cos(a2) * l2;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy);
+  ctx.strokeStyle = NUIT; ctx.lineWidth = ep + 5; ctx.stroke();
+  ctx.strokeStyle = couleur; ctx.lineWidth = ep; ctx.stroke();
+  return [fx, fy];
+}
+
+/* ---------- Dessin : les membres DCF ---------- */
+function personnage(x, yPied, s, o) {
+  const p = o.pas, peau = o.peau, veste = o.veste, pantalon = o.pantalon || NUIT;
+  ctx.save();
+  ctx.translate(x, yPied);
+  ctx.scale(s * (o.gauche ? -1 : 1), s);
+  if (o.incline) ctx.rotate(o.incline);
+
+  let j1, j2, b1, b2, bond = 0;
+  if (o.pose === 'course') {
+    bond = Math.abs(Math.sin(p)) * 4;
+    const jambe = q => [Math.sin(q) * .95, Math.sin(q) * .95 - .25 - Math.max(0, Math.cos(q)) * 1.25];
+    j1 = jambe(p); j2 = jambe(p + Math.PI);
+    b1 = [-Math.sin(p) * .95, -Math.sin(p) * .95 + 1.35]; b2 = [Math.sin(p) * .95, Math.sin(p) * .95 + 1.35];
+  } else if (o.pose === 'saut') {
+    j1 = [1.25, -.35]; j2 = [-.35, -1.5]; b1 = [2.3, 2.8]; b2 = [-1.5, -.6];
+  } else {
+    const w = Math.sin(p * .5) * .3;
+    j1 = [.16, .05]; j2 = [-.16, -.05]; b1 = [2 + w, 2.7 + w]; b2 = [-2 - w, -2.7 - w];
+  }
+  const hanche = -33 - bond, cou = hanche - 36;
+  const pied = ([a, b], couleur) => {
+    const [fx, fy] = membre(0, hanche, 15, a, 15, b, 9, couleur);
+    ctx.save(); ctx.translate(fx, fy); ctx.rotate(-b * .6);
+    boite(-6, -4, 19, 9, 5); forme(o.chaussures || ROUGE, NUIT, 2.5); ctx.restore();
+  };
+  const main = ([a, b], ox) => {
+    const m = membre(ox, cou + 7, 14, a, 14, b, 8, veste);
+    rond(m[0], m[1], 5.5); forme(peau, NUIT, 2.5);
+    return m;
+  };
+
+  // pan de l'écharpe
+  if (o.echarpe) {
+    const fl = o.pose === 'joie' ? .25 : 1, L = 38 * fl + 8;
+    ctx.beginPath(); ctx.moveTo(-4, cou - 2);
+    for (let i = 1; i <= 6; i++) ctx.lineTo(-4 - L * i / 6, cou - 2 + (1 - fl) * i * 5 + Math.sin(p * 1.3 - i * .9) * i * 1.1);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.strokeStyle = NUIT; ctx.lineWidth = 14; ctx.stroke();
+    ctx.strokeStyle = ROUGE; ctx.lineWidth = 9; ctx.stroke();
+  }
+  const mainArriere = main(b2, o.pose === 'joie' ? -11 : 0);
+  pied(j2, pantalon);
+  pied(j1, pantalon);
+
+  // buste
+  ctx.beginPath();
+  ctx.moveTo(-13, cou + 3); ctx.quadraticCurveTo(0, cou - 4, 13, cou + 3);
+  ctx.lineTo(13, hanche + 3); ctx.quadraticCurveTo(0, hanche + 8, -13, hanche + 3); ctx.closePath();
+  forme(veste);
+  ctx.beginPath(); ctx.moveTo(-6, cou); ctx.lineTo(8, cou); ctx.lineTo(2, cou + 14); ctx.closePath(); forme('#fff', null);
+  if (o.cravate) { ctx.beginPath(); ctx.moveTo(-1, cou + 1); ctx.lineTo(4, cou + 1); ctx.lineTo(4, cou + 13); ctx.lineTo(1, cou + 16); ctx.lineTo(-1, cou + 13); ctx.closePath(); forme(ROUGE, null); }
+  // dossard
+  ctx.save();
+  if (o.gauche) ctx.scale(-1, 1);
+  boite(-11, cou + 15, 22, 16, 2); forme('#fff', NUIT, 2); texte('DCF', 0, cou + 23.5, 10, ROUGE);
+  ctx.restore();
+
+  const mainAvant = main(b1, o.pose === 'joie' ? 11 : 1);
+
+  // tête
+  const ty = cou - 20;
+  if (o.coiffure === 'carre') { boite(-21, ty - 17, 37, 39, 15); forme(o.cheveux); }
+  if (o.coiffure === 'chignon') { rond(-12, ty - 20, 9); forme(o.cheveux); }
+  if (o.coiffure === 'queue') { rond(-22, ty + 3 + Math.sin(p) * 2, 7, 14, .5); forme(o.cheveux); }
+  rond(0, ty, 19, 20); forme(peau);
+  ctx.save();                       // chevelure, découpée dans le crâne
+  rond(0, ty, 18, 19); ctx.clip();
+  ctx.fillStyle = o.cheveux;
+  if (o.coiffure !== 'chauve') {
+    ctx.beginPath(); ctx.moveTo(-24, ty + 6); ctx.lineTo(-11, ty + 3); ctx.quadraticCurveTo(-9, ty - 9, 4, ty - 8);
+    ctx.quadraticCurveTo(14, ty - 7, 24, ty - 11); ctx.lineTo(24, ty - 30); ctx.lineTo(-24, ty - 30); ctx.fill();
+  } else { ctx.fillRect(-24, ty - 4, 11, 12); }
+  if (o.barbe) { ctx.beginPath(); ctx.moveTo(-12, ty + 2); ctx.quadraticCurveTo(-4, ty + 9, 20, ty + 5); ctx.lineTo(20, ty + 24); ctx.lineTo(-16, ty + 24); ctx.fill(); }
+  ctx.restore();
+  if (o.coiffure === 'houppe') {
+    ctx.beginPath(); ctx.moveTo(-10, ty - 15); ctx.quadraticCurveTo(-2, ty - 25, 6, ty - 31); ctx.quadraticCurveTo(7, ty - 27, 12, ty - 28);
+    ctx.quadraticCurveTo(24, ty - 22, 16, ty - 10); forme(o.cheveux, null);
+    ctx.lineJoin = 'round'; forme(null);
+    ctx.beginPath(); ctx.moveTo(-9, ty - 15); ctx.lineTo(15, ty - 11); forme(null, o.cheveux, 5);
+  }
+  if (o.coiffure === 'boucles') for (const [bx, by] of [[-16, -8], [-11, -17], [0, -21], [11, -17]]) { rond(bx, ty + by, 7.5); forme(o.cheveux, NUIT, 2); }
+
+  // visage tourné vers l'avant
+  if (o.sonne) {
+    ctx.beginPath();
+    for (const ex of [2, 12]) { ctx.moveTo(ex - 3, ty - 5); ctx.lineTo(ex + 3, ty + 1); ctx.moveTo(ex + 3, ty - 5); ctx.lineTo(ex - 3, ty + 1); }
+    forme(null, NUIT, 2.5);
+    rond(8, ty + 10, 4, 5); forme('#7a1420', NUIT, 2);
+  } else {
+    for (const ex of [2, 12]) { rond(ex, ty - 2, 4.2, 5.2); forme('#fff', NUIT, 1.8); rond(ex + 1.5, ty - 1.5, 2, 2.8); forme(NUIT, null); }
+    ctx.beginPath(); ctx.moveTo(0, ty + 6); ctx.quadraticCurveTo(8, ty + 9, 15, ty + 5); ctx.quadraticCurveTo(13, ty + 16, 6, ty + 15);
+    ctx.quadraticCurveTo(1, ty + 13, 0, ty + 6); ctx.closePath(); forme('#7a1420', NUIT, 2);
+    ctx.beginPath(); ctx.moveTo(2, ty + 7.5); ctx.quadraticCurveTo(8, ty + 10, 13.5, ty + 7); forme(null, '#fff', 2.4);
+  }
+  if (o.lunettes) { ctx.beginPath(); ctx.roundRect ? (ctx.roundRect(-4, ty - 8, 11, 12, 3), ctx.roundRect(8.5, ty - 8, 10, 12, 3)) : (ctx.rect(-4, ty - 8, 11, 12), ctx.rect(8.5, ty - 8, 10, 12)); forme(null, NUIT, 2.2); }
+  // tour de cou
+  if (o.echarpe) { boite(-14, cou - 6, 28, 10, 5); forme(ROUGE, NUIT, 2.5); }
+
+  if (o.pancarte) {
+    const [mx, my] = mainAvant;
+    ctx.save(); ctx.translate(mx, my); ctx.rotate(Math.sin(p * .5) * .12);
+    boite(-2, -26, 4, 32, 1); forme('#b98450', NUIT, 2);
+    if (o.gauche) ctx.scale(-1, 1);
+    const l = o.pancarte.length * 9.5 + 14;
+    boite(-l / 2, -50, l, 27, 4); forme('#fff', NUIT, 2.5); texte(o.pancarte, 0, -36, 15, BLEU);
+    ctx.restore();
+  }
+  if (o.fanion) for (const [mx, my] of [mainArriere]) {
+    ctx.save(); ctx.translate(mx, my);
+    boite(-1.5, -30, 3, 34, 1); forme('#b98450', NUIT, 1.5);
+    ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(-24, -22 + Math.sin(p) * 3); ctx.lineTo(0, -14); ctx.closePath(); forme(ROUGE, NUIT, 2.5);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+const HEROS = { peau: '#f6c9a0', veste: BLEU, cheveux: '#6b3a1e', coiffure: 'houppe', cravate: true, echarpe: true };
+// [x, rang, apparence]
+const EQUIPE = [
+  [156, 1, { peau: '#8d5a3b', veste: '#e7b33c', cheveux: '#22181a', coiffure: 'boucles', echarpe: true }],
+  [84, 1, { peau: '#f3c39b', veste: '#6a7f94', cheveux: '#d9d9d9', coiffure: 'court', lunettes: true, cravate: true, pancarte: 'ALLEZ !' }],
+  [316, 1, { peau: '#e9b48c', veste: '#2f7d5b', cheveux: '#a8452a', coiffure: 'chignon', echarpe: true, pancarte: 'BRAVO !' }],
+  [244, 1, { peau: '#f6cfae', veste: BLEU, cheveux: '#3b2a20', coiffure: 'chauve', barbe: true, cravate: true }],
+  [46, 0, { peau: '#f8d3b4', veste: ROUGE, cheveux: '#e3b04b', coiffure: 'carre', fanion: true }],
+  [116, 0, { peau: '#5f3b28', veste: '#3f6fa3', cheveux: '#1b1414', coiffure: 'court', cravate: true, echarpe: true }],
+  [284, 0, { peau: '#d79b70', veste: '#7a4a86', cheveux: '#2a1c18', coiffure: 'queue', lunettes: true, echarpe: true }],
+  [354, 0, { peau: '#f3c39b', veste: '#33475f', cheveux: '#7b4a26', coiffure: 'houppe', barbe: true, cravate: true, fanion: true }]
+];
+
+/* ---------- Dessin : obstacles ---------- */
+function canette(x) {
+  boite(x - 12, -40, 24, 40, 4); forme('#f2b632');
+  boite(x - 10.5, -30, 21, 19, 0); forme('#fff', null);
+  rond(x, -20.5, 6.5); forme(null, '#c98a12', 2.5);
+  texte('B', x, -20, 9, '#c98a12');
+  boite(x - 10, -44, 20, 6, 2); forme('#d5dde4', NUIT, 2.5);
+  ctx.beginPath(); ctx.moveTo(x - 8, -35); ctx.lineTo(x - 8, -5); forme(null, '#ffffff99', 2.5);
+}
+function obstacle(o) {
+  ctx.save();
+  ctx.translate(o.x, SOL + o.dy);
+  if (!o.touche) { rond(0, 1, o.l * .6, 5); forme('#14233c40', null); }
+  ctx.translate(0, -o.h / 2); ctx.rotate(o.a); ctx.translate(0, o.h / 2); ctx.scale(o.k, o.k);
+  if (o.type === 'canette') canette(0);
+  else if (o.type === 'canettes') { canette(-13); canette(13); }
+  else if (o.type === 'carton') {
+    ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-37, -32); ctx.lineTo(-31, -40); ctx.lineTo(31, -40); ctx.lineTo(37, -32); ctx.closePath(); forme('#e3b87f');
+    boite(-37, -33, 74, 33, 2); forme('#cf9a5b');
+    ctx.fillStyle = '#f0d9ae'; ctx.fillRect(-7, -38.5, 14, 5);
+    ctx.font = '900 21px "Avenir Next","Trebuchet MS",system-ui,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = NUIT;
+    ctx.fillText(o.mots[0].toUpperCase(), 0, -15, 66);
+  }
+  else if (o.type === 'crotte') {
+    for (const [cy, rx, ry] of [[-7, 21, 8], [-17, 15, 7.5], [-26, 9, 6.5]]) { rond(0, cy, rx, ry); forme('#7b4b2a'); }
+    ctx.beginPath(); ctx.moveTo(-5, -30); ctx.quadraticCurveTo(-2, -41, 8, -39); ctx.quadraticCurveTo(4, -35, 6, -29); forme('#7b4b2a');
+    ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(-7, -6); ctx.moveTo(-9, -18); ctx.lineTo(-3, -16); forme(null, '#b57d50', 3);
+    for (const s of [0, 2.4, 4.4]) { rond(Math.sin(cam * .05 + s) * 22, -44 + Math.cos(cam * .07 + s * 2) * 9, 2); forme(NUIT, null); }
+  } else {
+    ctx.beginPath(); ctx.moveTo(-28, 0); ctx.lineTo(-25, -20); ctx.lineTo(-9, -41); ctx.lineTo(12, -38); ctx.lineTo(26, -19); ctx.lineTo(28, 0); ctx.closePath();
+    ctx.lineJoin = 'round'; forme('#8f9aa5');
+    ctx.beginPath(); ctx.moveTo(-9, -41); ctx.lineTo(12, -38); ctx.lineTo(4, -24); ctx.lineTo(-15, -22); ctx.closePath(); forme('#c3ccd4', null);
+    ctx.beginPath(); ctx.moveTo(10, -15); ctx.lineTo(4, -8); ctx.lineTo(9, -3); forme(null, '#5f6b77', 2.5);
+  }
+  ctx.restore();
+}
+
+/* ---------- Dessin : décor de Vichy ---------- */
+function immeuble(x, i) {
+  const m = mod(i, 5), l = 138, h = [205, 245, 185, 260, 220][m], mur = ['#f6e3c0', '#fbeedb', '#f2d3b5', '#f8e7cb', '#efdcc8'][m];
+  const b = SOL - 24, toit = '#7d93a8', o = '#a98f78';
+  ctx.beginPath(); ctx.moveTo(x + 2, b - h); ctx.lineTo(x + 14, b - h - 42); ctx.lineTo(x + l - 14, b - h - 42); ctx.lineTo(x + l - 2, b - h); ctx.closePath(); forme(toit, o, 2);
+  if (m === 1 || m === 3) { ctx.beginPath(); ctx.moveTo(x + 46, b - h - 38); ctx.quadraticCurveTo(x + 50, b - h - 78, x + l / 2, b - h - 86); ctx.quadraticCurveTo(x + l - 50, b - h - 78, x + l - 46, b - h - 38); ctx.closePath(); forme(toit, o, 2); }
+  ctx.fillStyle = mur; ctx.fillRect(x, b - h, l, h);
+  ctx.strokeStyle = o; ctx.lineWidth = 2; ctx.strokeRect(x, b - h, l, h);
+  for (const c of [29, 69, 109]) { boite(x + c - 8, b - h - 30, 16, 24, 8); forme(nuit > .5 ? '#ffd97a' : '#dbe9f2', o, 2); }
+  for (let e = b - h + 16; e < b - 50; e += 52) {
+    for (const c of [29, 69, 109]) { boite(x + c - 9, e, 18, 32, 9); forme(nuit > .5 && mod(i * 7 + e + c, 3) > .9 ? '#ffd97a' : '#a9c6d8', o, 2); }
+    ctx.fillStyle = o; ctx.fillRect(x + 12, e + 33, l - 24, 3);
+  }
+}
+function arbre(x, s) {
+  ctx.save(); ctx.translate(x, SOL - 8); ctx.scale(s, s);
+  ctx.fillStyle = '#8a6548'; ctx.fillRect(-5, -60, 10, 60);
+  ctx.fillStyle = '#4c9460'; for (const [a, b, r] of [[-22, -72, 26], [22, -72, 26], [0, -98, 32], [0, -66, 26]]) { rond(a, b, r); ctx.fill(); }
+  ctx.fillStyle = '#74b87f'; for (const [a, b, r] of [[-12, -106, 13], [-28, -78, 9]]) { rond(a, b, r); ctx.fill(); }
+  ctx.restore();
+}
+function kiosque(x) {
+  const b = SOL - 8, c = '#fffaf0', o = '#8d735c';
+  ctx.save(); ctx.translate(x, b);
+  ctx.fillStyle = '#35536e66'; ctx.fillRect(-66, -92, 132, 78);
+  for (const k of [-68, -42, -18, 18, 42, 68]) { boite(k - 3, -92, 6, 78); forme(c, o, 1.8); }
+  ctx.beginPath(); for (const k of [-55, -30, 0, 30, 55]) { const r = k ? 11 : 16; ctx.moveTo(k - r, -76); ctx.arc(k, -76, r, Math.PI, 0); } forme(null, c, 3);
+  ctx.beginPath(); ctx.moveTo(-88, -92); ctx.quadraticCurveTo(-48, -104, -30, -134); ctx.lineTo(30, -134); ctx.quadraticCurveTo(48, -104, 88, -92); ctx.closePath(); forme(ROUGE, o, 2.5);
+  ctx.beginPath(); for (const k of [-12, 0, 12]) { ctx.moveTo(k, -134); ctx.quadraticCurveTo(k * 1.6, -108, k * 4.4, -93); } forme(null, '#ffffff77', 2);
+  boite(-16, -146, 32, 12); forme(c, o, 2);
+  ctx.beginPath(); ctx.moveTo(-20, -146); ctx.quadraticCurveTo(-4, -152, 0, -172); ctx.quadraticCurveTo(4, -152, 20, -146); ctx.closePath(); forme(ROUGE, o, 2);
+  boite(-84, -15, 168, 15, 2); forme('#eadcc4', o, 2);
+  ctx.restore();
+}
+function lampadaire(x) {
+  const b = SOL - 4;
+  ctx.fillStyle = NUIT; ctx.fillRect(x - 2.5, b - 128, 5, 128); ctx.fillRect(x - 7, b - 10, 14, 10);
+  if (nuit > .5) { rond(x, b - 140, 30); forme('#ffe08a44', null); }
+  rond(x, b - 140, 11); forme(nuit > .5 ? '#ffe9a8' : '#fff8ea', NUIT, 3);
+}
+function vichy(x, y, l, h, pas, decal, couleur) {   // le tissu à carreaux de la ville
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, l, h); ctx.clip();
+  ctx.fillStyle = '#fff'; ctx.fillRect(x, y, l, h);
+  ctx.fillStyle = couleur; ctx.globalAlpha *= .42;
+  for (let a = x - mod(decal, pas * 2); a < x + l; a += pas * 2) ctx.fillRect(a, y, pas, h);
+  for (let b = y; b < y + h; b += pas * 2) ctx.fillRect(x, b, l, pas);
+  ctx.restore();
+}
+let nuit = 0;
+function decor() {
+  let g = ctx.createLinearGradient(0, 0, 0, SOL);
+  g.addColorStop(0, '#7cc4ec'); g.addColorStop(1, '#fdf0d2');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffffcc';
+  for (let i = 0; i < Math.ceil(W / 260) + 1; i++) {
+    const x = mod(i * 260 - cam * .08, Math.ceil(W / 260) * 260 + 260) - 110, yy = H * (.3 + .09 * (i % 2));
+    for (const [a, b, r] of [[0, 0, 20], [24, -9, 26], [52, 0, 19], [25, 7, 20]]) { rond(x + a, yy + b, r, r * .8); ctx.fill(); }
+  }
+  let c = cam * .3;
+  for (let i = Math.floor(c / 142); i * 142 - c < W; i++) immeuble(i * 142 - c, i);
+  ctx.fillStyle = '#9ccb86'; ctx.fillRect(0, SOL - 26, W, 30);
+  c = cam * .62;
+  for (let i = Math.floor((c - 120) / 190); i * 190 - c < W + 120; i++) {
+    const x = i * 190 - c, m = mod(i, 4);
+    if (m === 1) kiosque(x); else arbre(x, [1, 0, 1.15, .9][m]);
+  }
+  for (let i = Math.floor((c - 20) / 190); i * 190 + 95 - c < W + 40; i++) if (mod(i, 2)) lampadaire(i * 190 + 115 - c);
+  if (nuit) { ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = nuit; ctx.fillStyle = '#4b58a6'; ctx.fillRect(0, 0, W, SOL); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+
+  // allée puis nappe vichy
+  ctx.fillStyle = '#ecd2a2'; ctx.fillRect(0, SOL - 3, W, 40);
+  ctx.fillStyle = NUIT; ctx.fillRect(0, SOL - 3, W, 3);
+  ctx.fillStyle = '#cfae78';
+  for (let i = Math.floor(cam / 46); i * 46 - cam < W; i++) ctx.fillRect(i * 46 - cam, SOL + 10 + mod(i * 7, 17), 14, 3);
+  vichy(0, SOL + 37, W, H - SOL - 37, 22, cam, BLEU);
+  ctx.fillStyle = NUIT; ctx.fillRect(0, SOL + 35, W, 3);
+}
+function arche(x) {
+  for (const k of [-58, 58]) { vichy(x + k - 9, SOL - 196, 18, 196, 6, 0, ROUGE); boite(x + k - 9, SOL - 196, 18, 196); forme(null); }
+  boite(x - 76, SOL - 238, 152, 46, 8); forme(ROUGE); texte('ARRIVÉE', x, SOL - 214, 27, '#fff');
+}
+
+/* ---------- Dessin : la fête ---------- */
+function feux() {
+  const n = Math.floor((tFete - .9) / .55);
+  for (let i = Math.max(0, n - 2); i <= n; i++) {
+    const age = tFete - .9 - i * .55;
+    if (age < 0 || age > 1.3) continue;
+    const x = W * (.15 + .7 * mod(i * .618, 1)), yy = H * (.1 + .3 * mod(i * .41, 1)), r = 95 * (1 - Math.pow(1 - age / 1.3, 3));
+    ctx.globalAlpha = 1 - age / 1.3; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let k = 0; k < 18; k++) {
+      const a = k * Math.PI / 9, e = age * age * 30;
+      ctx.moveTo(x + Math.cos(a) * r * .72, yy + Math.sin(a) * r * .72 + e); ctx.lineTo(x + Math.cos(a) * r, yy + Math.sin(a) * r + e);
+    }
+    forme(null, ['#ffd34d', '#ff6b6b', '#fff', '#7fd0ff'][i % 4], 4);
+    ctx.globalAlpha = 1;
+  }
+}
+function guirlande() {
+  const yy = SOL - 262, n = Math.ceil(W / 200);
+  for (let k = 0; k < n; k++) {
+    const x0 = k * 200;
+    ctx.beginPath(); ctx.moveTo(x0, yy); ctx.quadraticCurveTo(x0 + 100, yy + 52, x0 + 200, yy); forme(null, '#fff', 2);
+    for (let i = 0; i < 8; i++) {
+      const u = (i + .5) / 8, x = x0 + 200 * u, b = yy + 104 * u * (1 - u);
+      ctx.beginPath(); ctx.moveTo(x - 9, b); ctx.lineTo(x + 9, b); ctx.lineTo(x, b + 19); ctx.closePath();
+      forme([BLEU, '#fff', ROUGE][(i + k * 8) % 3], null);
+    }
+  }
+}
+function dessinerNuage() {
+  const { mots: [non, oui], vie } = nuage, yy = H * .28;
+  const s = vie < .22 ? .5 + .6 * vie / .22 : Math.max(1, 1.1 - (vie - .22));
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, vie / .1, (2 - vie) / .3);
+  ctx.translate(W / 2, yy); ctx.scale(s, s);
+  const ronds = [[-118, 10, 34], [-72, -20, 42], [-12, -32, 48], [54, -24, 44], [112, 4, 38], [66, 24, 36], [0, 26, 40], [-66, 26, 36]];
+  ctx.fillStyle = NUIT; for (const [a, b, c] of ronds) { rond(a, b, c + 3); ctx.fill(); }
+  ctx.fillStyle = '#fff'; for (const [a, b, c] of ronds) { rond(a, b, c); ctx.fill(); }
+  ctx.fillRect(-110, -18, 215, 46);
+  texte(non, 0, -32, 19, '#5d6b7c');
+  const l = ctx.measureText(non).width / 2 + 5;
+  ctx.beginPath(); ctx.moveTo(-l, -31); ctx.lineTo(l, -31); forme(null, ROUGE, 3);
+  texte(oui, 0, 5, 36, BLEU);
+  ctx.restore();
+}
+const doux = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+function equipe(rang) {
+  EQUIPE.forEach(([xf, r, look], i) => {
+    if (r !== rang) return;
+    const cote = xf < W_JEU / 2 ? -1 : 1, u = doux((tFete - .55 - i * .09) / 1.1);
+    const depart = cote < 0 ? -60 - i * 12 : W_JEU + 60 + i * 12, x = depart + (xf - depart) * u;
+    const arrive = u >= 1, saut = arrive ? Math.abs(Math.sin(tFete * 5 + i * 1.1)) * 15 : 0;
+    personnage(x, SOL + (r ? -32 : 12) - saut, r ? .9 : 1, { ...look, pose: arrive ? 'joie' : 'course', pas: tFete * 18 + i, gauche: cote > 0 });
+  });
+}
+
+function dessiner() {
+  nuit = etat === 'fete' ? doux(tFete / 1.5) : 0;
+  decor();
+  if (etat === 'fete') {
+    feux(); guirlande();
+    arche(RX + (W_JEU / 2 - RX) * doux(tFete / 1.1));
+    equipe(1); equipe(0);
+    const u = doux(tFete / 1.1), saut = tFete > 1.2 ? Math.abs(Math.sin(tFete * 4.4)) * 26 : 0;
+    personnage(RX + (W_JEU / 2 - RX) * u, SOL + 16 * u - y - saut, 1.12, { ...HEROS, pose: u < 1 ? 'course' : 'joie', pas: tFete * 18 });
+    for (const c of confettis) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a); ctx.fillStyle = c.c; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore(); }
+    return;
+  }
+  if (nuage) dessinerNuage();
+  if (etat === 'course' && t > DUREE - 1.5) arche(RX + vitesse() * (DUREE - t));
+  if (etat === 'course') obstacles.forEach(obstacle);
+  const px = etat === 'accueil' ? W / 2 : RX;
+  rond(px, SOL + 1, 24 - y * .07, 5); forme('#14233c40', null);
+  if (!(choc > 0 && Math.floor(choc * 14) % 2)) {
+    personnage(px, SOL - y, etat === 'accueil' ? 1.5 : 1.1,
+      { ...HEROS, pose: y > 0 ? 'saut' : 'course', pas, sonne: choc > .25, incline: choc > .5 ? .25 : .06 });
+  }
+  for (const b of bulles) {
+    ctx.globalAlpha = 1 - b.vie ** 3;
+    ctx.font = '900 25px "Avenir Next","Trebuchet MS",system-ui,sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 7;
+    const by = SOL - 168 - b.vie * 45;
+    ctx.strokeText(b.texte, 28, by); ctx.fillStyle = b.couleur; ctx.fillText(b.texte, 28, by);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- Boucle ---------- */
+const barre = document.querySelector('#jauge i');
+let dernier = 0;
+function image(ms) {
+  let dt = Math.min(.1, (ms - dernier) / 1000);   // onglet masqué = course en pause
+  dernier = ms;
+  while (dt > 0) { avancer(Math.min(dt, 1 / 120)); dt -= 1 / 120; }
+  dessiner();
+  if (etat === 'course') {
+    $('metres').textContent = Math.floor(metres) + ' m';
+    $('chrono').textContent = t.toFixed(1).replace('.', ',') + ' s';
+    barre.style.transform = 'scaleX(' + t / DUREE + ')';
+  }
+  requestAnimationFrame(image);
+}
+
+/* ---------- Commandes ---------- */
+$('jouer').onclick = $('rejouer').onclick = e => { e.currentTarget.blur(); demarrer(); };
+$('changer').onclick = () => { preparer(); etat = 'accueil'; $('resultat').hidden = true; $('accueil').hidden = false; };
+$('son').onclick = e => {
+  sonActif = !sonActif;
+  e.currentTarget.setAttribute('aria-pressed', sonActif);
+  e.currentTarget.blur();
+  if (audio) sonActif ? audio.resume() : audio.suspend();
+};
+$('jeu').addEventListener('pointerdown', e => { if (!e.target.closest('button, a')) sauter(); });
+addEventListener('keydown', e => {
+  if (e.code !== 'Space' && e.code !== 'ArrowUp') return;
+  if (etat === 'course') { e.preventDefault(); if (!e.repeat) sauter(); }
+});
+$('jeu').addEventListener('contextmenu', e => e.preventDefault());
+
+document.querySelector('[name=niveau][value=' + niveau + ']').checked = true;
+if (defi) { $('defi').textContent = 'Défi reçu : ' + defi + ' m en ' + NIVEAUX[niveau].nom.toLowerCase() + ' !'; $('defi').hidden = false; }
+redimensionner();
+requestAnimationFrame(ms => { dernier = ms; image(ms); });
+</script>
+</body>
+</html>
